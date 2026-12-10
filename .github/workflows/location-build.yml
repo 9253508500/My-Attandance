@@ -1,0 +1,61 @@
+
+name: Location Attendance APK Builder
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          git clone --depth 1 --branch main \
+            https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git repo
+
+      - name: Check ZIP
+        run: |
+          ls -la repo
+          test -f repo/LocationAttendanceAndroid.zip
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-35"
+          sdkmanager "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        run: |
+          mkdir source
+          unzip -q repo/LocationAttendanceAndroid.zip -d source
+          ls source/LocationAttendanceAndroid
+
+      - name: Build APK
+        working-directory: source/LocationAttendanceAndroid
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Location-Attendance-APK
+          path: source/LocationAttendanceAndroid/app/build/outputs/apk/debug/app-debug.apk
