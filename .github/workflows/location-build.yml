@@ -11,6 +11,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+
     steps:
       - name: Download repository
         env:
@@ -22,7 +25,7 @@ jobs:
 
       - name: Check ZIP
         run: |
-          ls -la repo
+          ls -lh repo
           test -f repo/LocationAttendanceAndroid.zip
 
       - name: Set up Java
@@ -31,13 +34,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
+      - name: Install Android SDK packages
         run: |
-          sdkmanager "platforms;android-35"
-          sdkmanager "build-tools;35.0.0"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
+            -name sdkmanager -type f | sort -V | tail -1)
+
+          echo "Using $SDKMANAGER"
+
+          yes | "$SDKMANAGER" \
+            --sdk_root="$ANDROID_HOME" --licenses || true
+
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -59,3 +68,4 @@ jobs:
         with:
           name: Location-Attendance-APK
           path: source/LocationAttendanceAndroid/app/build/outputs/apk/debug/app-debug.apk
+
